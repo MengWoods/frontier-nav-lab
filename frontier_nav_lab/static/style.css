@@ -1,0 +1,74 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  color: #e5eef2;
+  background: #10191e;
+  --line: #2f424b;
+  --muted: #a4b9c3;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+header {
+  min-height: 65px; padding: 14px 24px; display: flex; align-items: center;
+  justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line);
+}
+h1 { margin: 0; font-size: 1.25rem; letter-spacing: -0.02em; }
+#status { color: #96eed7; text-align: right; font-size: .88rem; }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 335px; height: calc(100dvh - 65px); }
+.viewport { position: relative; min-height: 0; background: radial-gradient(ellipse at 50% 45%, #20333f, #10191e 75%); }
+canvas { position: absolute; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+canvas:active { cursor: grabbing; }
+.view-controls, .legend { position: absolute; display: flex; flex-wrap: wrap; gap: 8px; }
+.view-controls { top: 18px; left: 18px; }
+.legend { bottom: 20px; left: 20px; font-size: .76rem; gap: 15px; pointer-events: none; }
+.legend span::before { content: ''; display: inline-block; width: 12px; height: 3px; margin: 0 5px 3px 0; background: currentColor; }
+.lidar { color: #72dfd6; } .route { color: #ffd47c; } .trail { color: #a1a8ff; } .goal { color: #98efae; }
+aside { overflow: auto; padding: 18px; border-left: 1px solid var(--line); background: #142027; }
+.group { padding: 0 0 16px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
+h2 { font-size: .92rem; margin: 0 0 12px; }
+label { display: grid; gap: 5px; font-size: .82rem; margin-bottom: 9px; color: var(--muted); }
+.inline, .flags label { display: flex; align-items: center; gap: 6px; }
+.flags { display: grid; grid-template-columns: 1fr 1fr; }
+input, select, button { font: inherit; }
+aside select { width: 100%; min-width: 0; }
+select, input[type="number"], button {
+  min-height: 34px; color: #e5eef2; background: #1c2d36; border: 1px solid #3a515e;
+  border-radius: 6px; padding: 5px 9px; font-size: .82rem;
+}
+input[type="checkbox"], input[type="range"] { accent-color: #85dec7; }
+button { cursor: pointer; }
+button:hover, button[aria-pressed="true"] { border-color: #85dec7; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid #85dec7; outline-offset: 2px; }
+.primary { width: 100%; color: #112921; background: #91e5ce; border-color: #91e5ce; font-weight: 650; }
+.buttons { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; margin-bottom: 9px; }
+p { margin: 6px 0; font-size: .78rem; color: var(--muted); }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; margin: 0; font-size: .8rem; }
+dt { color: var(--muted); }
+dd { margin: 0; font-variant-numeric: tabular-nums; }
+#error, #trainingError { color: #ffb1a7; }
+[hidden] { display: none !important; }
+@media (max-width: 760px) {
+  main { grid-template-columns: 1fr; height: auto; }
+  .viewport { min-height: 55dvh; }
+  aside { border-left: 0; border-top: 1px solid var(--line); }
+}
+#generate { margin-bottom: 9px; }
+details summary { cursor: pointer; margin-bottom: 8px; }
+#trainingBar { width: 100%; accent-color: #85dec7; }
+#trainingHud {
+  position: absolute; top: 62px; left: 18px; max-width: calc(100% - 36px);
+  padding: 8px 11px; border-radius: 6px; background: #142027ed;
+  font-size: .82rem; font-variant-numeric: tabular-nums; pointer-events: none;
+}
+#trainingHud[data-collision="true"] { color: #ffb1a7; }
+#openTrainingSettings, #startTraining, #stopTraining { margin-top: 6px; }
+dialog {
+  width: min(540px, calc(100% - 24px)); max-height: calc(100dvh - 24px);
+  color: #e5eef2; background: #142027; border: 1px solid var(--line); border-radius: 10px;
+  padding: 18px;
+}
+dialog::backdrop { background: #081116b8; }
+dialog fieldset { margin: 0 0 12px; padding: 8px 10px 0; border: 1px solid var(--line); }
+.settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+.settings-grid > p { grid-column: 1 / -1; margin: 0 0 8px; }
+.settings-grid input { width: 100%; }

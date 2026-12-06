@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Frontier Nav Lab</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Frontier Nav Lab</h1>
+    <div id="status" role="status">Connecting to simulator</div>
+  </header>
+  <main>
+    <section class="viewport" aria-label="Simulation viewport">
+      <canvas id="world" aria-label="3D map of the robot, lidar and planned route"></canvas>
+      <div class="view-controls">
+        <button id="top" type="button" aria-pressed="false">Top down</button>
+        <button id="zoomIn" type="button" aria-label="Zoom in">+</button>
+        <button id="zoomOut" type="button" aria-label="Zoom out">−</button>
+        <button id="resetView" type="button">Reset view</button>
+      </div>
+      <div class="legend">
+        <span class="lidar">Lidar</span><span class="route">Plan</span>
+        <span class="trail">Trajectory</span><span class="goal">Goal</span>
+      </div>
+      <div id="trainingHud" hidden></div>
+    </section>
+    <aside aria-label="Simulation controls">
+      <details class="group" open>
+        <summary>Train a policy</summary>
+        <p>Train on the selected map until you stop or reach a decision limit.</p>
+        <button id="openTrainingSettings" type="button">Training settings</button>
+        <button id="startTraining" class="primary" type="button">Start training</button>
+        <button id="stopTraining" type="button" disabled>Stop and save</button>
+        <p id="trainingError" role="alert" hidden></p>
+        <p id="trainingProgress">Waiting for training status.</p>
+        <progress id="trainingBar" aria-label="Training decisions completed" hidden></progress>
+      </details>
+      <div class="group">
+        <h2>Episode</h2>
+        <label>Map <select id="map"></select></label>
+        <label>Layout seed <input id="seed" type="number" min="0" max="4294967295" value="101"></label>
+        <button id="generate" type="button">Generate random map</button>
+        <label>Moving obstacles <input id="obstacles" type="number" min="0" max="8" value="0"></label>
+        <label>Robot speed limit (m/s) <input id="robotSpeed" type="number" min="0.05" max="2" step="0.05" placeholder="Use controller default"></label>
+        <div class="flags">
+          <label><input id="randomStart" type="checkbox"> Random start</label>
+          <label><input id="randomGoal" type="checkbox"> Random goal</label>
+        </div>
+        <label>Controller
+          <select id="checkpoint"><option value="">Rule-based frontier</option></select>
+        </label>
+        <label class="inline"><input id="manual" type="checkbox"> Manual driving</label>
+        <div id="drive" hidden>
+          <div class="wheel">
+            <label>Left wheel <input id="left" type="range" min="-1" max="1" value="0" step="0.005"></label>
+            <label>Right wheel <input id="right" type="range" min="-1" max="1" value="0" step="0.005"></label>
+          </div>
+          <div class="buttons">
+            <button id="nudgeForward" type="button">Forward 1 mm</button>
+            <button id="nudgeBack" type="button">Back 1 mm</button>
+          </div>
+          <p>Use WASD or the arrow keys to drive.</p>
+        </div>
+        <button id="reset" class="primary" type="button">Reset episode</button>
+      </div>
+      <div class="group">
+        <h2>Playback</h2>
+        <div class="buttons">
+          <button id="play" type="button">Play</button>
+          <button id="step" type="button">Single step</button>
+          <select id="speed" aria-label="Playback speed">
+            <option value="0.25">0.25×</option><option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option><option value="2">2×</option>
+            <option value="4">4×</option><option value="8">8×</option>
+            <optgroup id="trainingSpeeds" label="Training playback" hidden disabled>
+              <option value="16">16×</option><option value="32">32×</option>
+              <option value="64">64×</option><option value="128">128×</option>
+              <option value="256">256×</option><option value="512">512×</option>
+            </optgroup>
+          </select>
+        </div>
+        <label>Recorded episode <select id="replay"><option value="">Live simulator</option></select></label>
+        <button id="refresh" type="button">Refresh saved files</button>
+        <label class="inline"><input id="watchTraining" type="checkbox"> Watch training</label>
+        <p id="trainingPlayback" hidden></p>
+        <label id="seekLabel" hidden>Replay position <input id="seek" type="range" min="0" value="0"></label>
+      </div>
+      <div class="group">
+        <h2>Display</h2>
+        <div class="flags">
+          <label><input type="checkbox" id="showGrid"> Occupancy grid</label>
+          <label><input type="checkbox" id="showLidar" checked> Lidar rays</label>
+          <label><input type="checkbox" id="showTrail" checked> Trajectory</label>
+          <label><input type="checkbox" id="showPlan" checked> Planned path</label>
+          <label><input type="checkbox" id="showWorld" checked> Full scene</label>
+        </div>
+        <p>Drag to orbit. Scroll to zoom.</p>
+      </div>
+      <dl id="telemetry"></dl>
+      <p id="error" role="alert"></p>
+    </aside>
+  </main>
+  <dialog id="trainingSettings" aria-labelledby="trainingSettingsTitle">
+    <form id="trainingForm" method="dialog">
+      <h2 id="trainingSettingsTitle">Training settings</h2>
+      <p>Changes apply when you start a new run.</p>
+      <label>Algorithm <select id="trainAlgorithm">
+        <option value="frontier-ppo">Frontier PPO</option><option value="ppo" selected>Continuous PPO</option>
+        <option value="sac">Soft Actor-Critic</option><option value="recurrent-ppo">Recurrent PPO</option>
+      </select></label>
+      <div class="settings-grid">
+        <label>Policy decision limit <input id="trainSteps" type="number" min="2" step="1" placeholder="Unlimited">
+          <span>Leave empty to train until stopped.</span>
+        </label>
+        <label>Max physics ticks per episode <input name="maxSteps" type="number" min="1" value="2400" required>
+          <span>One tick is 0.1 seconds in the simulator.</span>
+        </label>
+        <label>Learning rate <input name="learningRate" type="number" min="0" max="1" step="any" value="0.0003" required></label>
+        <label>Discount factor (gamma) <input name="gamma" type="number" min="0" max="1" step="any" value="0.99" required></label>
+      </div>
+      <fieldset id="ppoSettings" class="settings-grid">
+        <legend>PPO updates</legend>
+        <label>Rollout decisions <input name="rolloutSteps" type="number" min="2" value="256" required></label>
+        <label>Batch size <input name="batchSize" type="number" min="2" value="64" required></label>
+        <label>Epochs per update <input name="epochs" type="number" min="1" value="10" required></label>
+      </fieldset>
+      <fieldset id="sacSettings" class="settings-grid" hidden disabled>
+        <legend>Soft Actor-Critic updates</legend>
+        <label>Warmup decisions <input name="learningStarts" type="number" min="0" value="1000" required></label>
+        <label>Replay buffer capacity <input name="bufferSize" type="number" min="1" value="100000" required></label>
+        <label>Batch size <input name="batchSize" type="number" min="1" value="256" required></label>
+      </fieldset>
+      <fieldset class="settings-grid">
+        <legend>Reward rules</legend>
+        <p>Each tick adds the base reward and the distance weight × metres closer to the goal. A goal or collision adds its outcome reward on that tick.</p>
+        <label>Base reward per tick <input name="stepReward" type="number" step="any" value="-0.02" required></label>
+        <label>Distance weight <input name="shaping" type="number" step="any" value="0.3" required></label>
+        <label>Goal reward <input name="goalReward" type="number" step="any" value="24" required></label>
+        <label>Collision reward <input name="collisionPenalty" type="number" step="any" value="-12" required></label>
+      </fieldset>
+      <button class="primary" type="submit">Done</button>
+    </form>
+  </dialog>
+</body>
+</html>
